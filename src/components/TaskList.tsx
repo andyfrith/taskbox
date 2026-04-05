@@ -1,6 +1,6 @@
-import { useDispatch, useSelector } from "react-redux";
-import type { RootState, AppDispatch } from "../lib/store";
-import { updateTaskState } from "../lib/store";
+import { useMemo } from "react";
+
+import { useTaskboxStore } from "../lib/store";
 
 import type { TaskData } from "../types";
 
@@ -17,27 +17,29 @@ type TaskListProps = {
   onArchiveTask: (id: string) => void;
 };
 
-export default function TaskList({}) {
-  const tasks = useSelector((state: RootState) => {
+function useVisibleTasks(tasks: TaskData[]) {
+  return useMemo(() => {
     const tasksInOrder = [
-      ...state.taskbox.tasks.filter((t) => t.state === "TASK_PINNED"),
-      ...state.taskbox.tasks.filter((t) => t.state !== "TASK_PINNED"),
+      ...tasks.filter((t) => t.state === "TASK_PINNED"),
+      ...tasks.filter((t) => t.state !== "TASK_PINNED"),
     ];
-    const filteredTasks = tasksInOrder.filter(
+    return tasksInOrder.filter(
       (t) => t.state === "TASK_INBOX" || t.state === "TASK_PINNED",
     );
-    return filteredTasks;
-  });
-  const { status } = useSelector((state: RootState) => state.taskbox);
-  const dispatch = useDispatch<AppDispatch>();
+  }, [tasks]);
+}
+
+export default function TaskList(_props: TaskListProps) {
+  const rawTasks = useTaskboxStore((s) => s.tasks);
+  const status = useTaskboxStore((s) => s.status);
+  const updateTaskState = useTaskboxStore((s) => s.updateTaskState);
+  const tasks = useVisibleTasks(rawTasks);
 
   const pinTask = (value: string) => {
-    // We're dispatching the Pinned event back to our store
-    dispatch(updateTaskState({ id: value, newTaskState: "TASK_PINNED" }));
+    updateTaskState({ id: value, newTaskState: "TASK_PINNED" });
   };
   const archiveTask = (value: string) => {
-    // We're dispatching the Archive event back to our store
-    dispatch(updateTaskState({ id: value, newTaskState: "TASK_ARCHIVED" }));
+    updateTaskState({ id: value, newTaskState: "TASK_ARCHIVED" });
   };
   const LoadingRow = (
     <div className="loading-item">

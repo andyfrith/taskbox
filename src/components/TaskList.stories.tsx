@@ -1,11 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Provider } from "react-redux";
-import { configureStore, createSlice } from "@reduxjs/toolkit";
+import { useLayoutEffect } from "react";
+
+import type { TaskBoxSliceState } from "../lib/store";
+import { resetTaskboxStore, useTaskboxStore } from "../lib/store";
 import type { TaskData } from "../types";
 import TaskList from "./TaskList";
 import * as TaskStories from "./Task.stories";
 
-export const MockedState = {
+export const MockedState: TaskBoxSliceState = {
   tasks: [
     { ...TaskStories.Default.args.task, id: "1", title: "Task 1" },
     { ...TaskStories.Default.args.task, id: "2", title: "Task 2" },
@@ -13,41 +15,37 @@ export const MockedState = {
     { ...TaskStories.Default.args.task, id: "4", title: "Task 4" },
     { ...TaskStories.Default.args.task, id: "5", title: "Task 5" },
     { ...TaskStories.Default.args.task, id: "6", title: "Task 6" },
-  ] as TaskData[],
+  ],
   status: "idle",
   error: null,
 };
 
-// A super-simple mock of a redux store
-const Mockstore = ({
+/** Props are unused at runtime; TaskList reads from the Zustand store. */
+const taskListStoryArgs = {
+  loading: false,
+  tasks: [] as TaskData[],
+  onPinTask: () => {},
+  onArchiveTask: () => {},
+};
+
+function TaskboxStoryShell({
   taskboxState,
   children,
 }: {
   taskboxState: typeof MockedState;
   children: React.ReactNode;
-}) => (
-  <Provider
-    store={configureStore({
-      reducer: {
-        taskbox: createSlice({
-          name: "taskbox",
-          initialState: taskboxState,
-          reducers: {
-            updateTaskState: (state, action) => {
-              const { id, newTaskState } = action.payload;
-              const task = state.tasks.findIndex((task) => task.id === id);
-              if (task >= 0) {
-                state.tasks[task].state = newTaskState;
-              }
-            },
-          },
-        }).reducer,
-      },
-    })}
-  >
-    {children}
-  </Provider>
-);
+}) {
+  useLayoutEffect(() => {
+    useTaskboxStore.setState(taskboxState);
+    return () => {
+      resetTaskboxStore();
+    };
+    // Intentionally run once per story mount so a new object identity for `taskboxState` does not re-seed during the story.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return <>{children}</>;
+}
 
 const meta = {
   component: TaskList,
@@ -61,12 +59,16 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
+  args: taskListStoryArgs,
   decorators: [
-    (story) => <Mockstore taskboxState={MockedState}>{story()}</Mockstore>,
+    (story) => (
+      <TaskboxStoryShell taskboxState={MockedState}>{story()}</TaskboxStoryShell>
+    ),
   ],
 };
 
 export const WithPinnedTasks: Story = {
+  args: taskListStoryArgs,
   decorators: [
     (story) => {
       const pinnedtasks: TaskData[] = [
@@ -75,45 +77,47 @@ export const WithPinnedTasks: Story = {
       ];
 
       return (
-        <Mockstore
+        <TaskboxStoryShell
           taskboxState={{
             ...MockedState,
             tasks: pinnedtasks,
           }}
         >
           {story()}
-        </Mockstore>
+        </TaskboxStoryShell>
       );
     },
   ],
 };
 
 export const Loading: Story = {
+  args: taskListStoryArgs,
   decorators: [
     (story) => (
-      <Mockstore
+      <TaskboxStoryShell
         taskboxState={{
           ...MockedState,
           status: "loading",
         }}
       >
         {story()}
-      </Mockstore>
+      </TaskboxStoryShell>
     ),
   ],
 };
 
 export const Empty: Story = {
+  args: taskListStoryArgs,
   decorators: [
     (story) => (
-      <Mockstore
+      <TaskboxStoryShell
         taskboxState={{
           ...MockedState,
           tasks: [],
         }}
       >
         {story()}
-      </Mockstore>
+      </TaskboxStoryShell>
     ),
   ],
 };

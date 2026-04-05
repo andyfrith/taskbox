@@ -1,21 +1,16 @@
-import type { RootState, AppDispatch } from "../lib/store";
-
 import { useEffect } from "react";
 
-import { useDispatch, useSelector } from "react-redux";
-
-import { fetchTasks } from "../lib/store";
+import { useTaskboxStore } from "../lib/store";
 
 import TaskList from "./TaskList";
 
 export default function InboxScreen() {
-  const dispatch = useDispatch<AppDispatch>();
-  // We're retrieving the error field from our updated store
-  const { error } = useSelector((state: RootState) => state.taskbox);
-  // The useEffect triggers the data fetching when the component is mounted
+  const error = useTaskboxStore((s) => s.error);
+  const fetchTasks = useTaskboxStore((s) => s.fetchTasks);
+
   useEffect(() => {
-    dispatch(fetchTasks());
-  }, []);
+    void fetchTasks();
+  }, [fetchTasks]);
 
   if (error) {
     return (
