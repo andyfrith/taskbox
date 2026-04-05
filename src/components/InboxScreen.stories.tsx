@@ -4,18 +4,33 @@ import { waitFor, waitForElementToBeRemoved } from "storybook/test";
 
 import { http, HttpResponse } from "msw";
 
+import { useLayoutEffect } from "react";
+
 import { MockedState } from "./TaskList.stories";
 
-import { Provider } from "react-redux";
+import { resetTaskboxStore } from "../lib/store";
 
 import InboxScreen from "./InboxScreen";
 
-import store from "../lib/store";
+function ResetStoreDecorator({ children }: { children: React.ReactNode }) {
+  useLayoutEffect(() => {
+    resetTaskboxStore();
+    return () => {
+      resetTaskboxStore();
+    };
+  }, []);
+
+  return <>{children}</>;
+}
 
 const meta = {
   component: InboxScreen,
   title: "InboxScreen",
-  decorators: [(story) => <Provider store={store}>{story()}</Provider>],
+  decorators: [
+    (story) => (
+      <ResetStoreDecorator>{story()}</ResetStoreDecorator>
+    ),
+  ],
   tags: ["autodocs"],
 } satisfies Meta<typeof InboxScreen>;
 
